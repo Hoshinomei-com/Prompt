@@ -502,12 +502,28 @@ async function related(tag){try{const j=await dbGet(`/related_tag.json?query=${e
 
 /* 작품별 캐릭터 목록 */
 const WORKCH={};
-async function loadWorkChars(copy){if(!copy||copy==='original')return[];if(WORKCH[copy])return WORKCH[copy];const names=new Set();
- try{const imp=await dbGet(`/tag_implications.json?search[consequent_name]=${enc(copy)}&search[status]=active&limit=1000`);if(Array.isArray(imp))imp.forEach(x=>x&&x.antecedent_name&&names.add(x.antecedent_name))}catch(e){}
- try{const j=await dbGet(`/related_tag.json?query=${enc(copy)}&category=character&limit=150`);let l=[];if(Array.isArray(j.related_tags))l=j.related_tags.map(x=>x.tag&&x.tag.name);else if(Array.isArray(j.tags))l=j.tags.map(x=>Array.isArray(x)?x[0]:x.name);l.filter(Boolean).forEach(n=>names.add(n))}catch(e){}
- const arr=[...names].filter(n=>!/_\((cosplay|style)\)$/.test(n));const out=[];
- for(let i=0;i<arr.length;i+=80){const chunk=arr.slice(i,i+80);try{const j=await dbGet(`/tags.json?search[name_comma]=${enc(chunk.join(','))}&limit=100`);if(Array.isArray(j))j.forEach(t=>{if(t.category===4)out.push({name:t.name,count:t.post_count||0})})}catch(e){chunk.forEach(n=>out.push({name:n,count:-1}))}}
- if(!out.length&&arr.length)arr.forEach(n=>out.push({name:n,count:-1}));
+/* 작품 캐릭터만: ① 단보루 함의(캐릭터→작품) ② 작품 표기 꼬리 _(작품) ③ 이 캐릭터 그림의 절반 이상이 이 작품인 경우만 */
+async function impOf(c){try{const j=await dbGet(`/tag_implications.json?search[consequent_name]=${enc(c)}&search[status]=active&limit=1000`);return Array.isArray(j)?j.map(x=>x&&x.antecedent_name).filter(Boolean):[]}catch(e){return[]}}
+async function tagInfo(names){const info=new Map();for(let i=0;i<names.length;i+=80){const chunk=names.slice(i,i+80);try{const j=await dbGet(`/tags.json?search[name_comma]=${enc(chunk.join(','))}&limit=100`);if(Array.isArray(j))j.forEach(t=>info.set(t.name,{cat:t.category,count:t.post_count||0}))}catch(e){}}return info}
+async function loadWorkChars(copy){if(!copy||copy==='original')return[];if(WORKCH[copy])return WORKCH[copy];
+ const sure=new Set(await impOf(copy)),maybe=new Map();
+ try{const j=await dbGet(`/related_tag.json?query=${enc(copy)}&category=character&limit=150`);
+  if(Array.isArray(j.related_tags))j.related_tags.forEach(x=>{const n=x.tag&&x.tag.name;if(n)maybe.set(n,typeof x.overlap_coefficient==='number'?x.overlap_coefficient:null)});
+  else if(Array.isArray(j.tags))j.tags.forEach(x=>{const n=Array.isArray(x)?x[0]:x.name;if(n)maybe.set(n,null)})}catch(e){}
+ let info=await tagInfo([...new Set([...sure,...maybe.keys()])]);
+ /* 하위 작품(예: 시리즈 안의 개별 게임)에 달린 캐릭터도 같은 작품으로 */
+ const subs=[...sure].filter(n=>info.get(n)&&info.get(n).cat===3).slice(0,15);
+ if(subs.length){const more=[];for(const sc of subs)(await impOf(sc)).forEach(n=>{if(!sure.has(n)){sure.add(n);more.push(n)}});if(more.length){const i2=await tagInfo(more);i2.forEach((v,k)=>info.set(k,v))}}
+ const q=String(copy).replace(/_\(series\)$/,'').replace(/^the_/,'');
+ const ok=new Set([...sure].filter(n=>info.get(n)&&info.get(n).cat===4));
+ const check=[];
+ for(const [n,ov] of maybe){if(ok.has(n))continue;const t=info.get(n);if(!t||t.cat!==4)continue;
+  if(n.endsWith(`_(${q})`)||n.endsWith(`_(${copy})`)){ok.add(n);continue}
+  if(ov!==null){if(ov>=.5)ok.add(n);continue}
+  check.push(n)}
+ check.sort((a,b)=>info.get(b).count-info.get(a).count);
+ const todo=check.slice(0,40);for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async n=>{const all=info.get(n).count,w=await postCount(n+' '+copy);if(all>0&&w>=0&&w/all>=.5)ok.add(n)}))}
+ const out=[...ok].filter(n=>!/_\((cosplay|style)\)$/.test(n)).map(n=>({name:n,count:info.get(n).count}));
  out.sort((a,b)=>b.count-a.count);WORKCH[copy]=out;return out}
 function skel(s){return String(s).toLowerCase().replace(/_\([^)]*\)/g,'').replace(/[^a-z_ ]/g,'').replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/sh/g,'s').replace(/ch|ts/g,'c').replace(/g/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/z/g,'j').replace(/f/g,'h').replace(/(.)\1/g,'$1')}
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
@@ -680,12 +696,12 @@ async function searchChar(copy){const nameKo=CH.name.trim(),en=toTag(CH.nameEn);
  for(const k of[...found.keys()])if(/_\((cosplay|style)\)$/.test(k))found.delete(k);
  for(const o of found.values()){const base=o.name.replace(/_\(.*\)$/,'');if(vars.includes(o.name)||vars.includes(base))o.score+=200;if(q&&o.name.includes('('+q.split('_')[0]))o.score+=80;o.score+=Math.log10(o.count+1)*12}
  let list=[...found.values()].sort((a,b)=>b.score-a.score).slice(0,10);
- if(copy&&copy!=='original'){for(const o of list.slice(0,5)){const n=await postCount(o.name+' '+copy);o.with=n;if(n>0)o.score+=150;else if(n===0)o.score-=120}list.sort((a,b)=>b.score-a.score)}
+ if(copy&&copy!=='original'){const known=new Set((WORKCH[copy]||[]).map(x=>x.name));for(const o of list.slice(0,8)){const n=await postCount(o.name+' '+copy);o.with=n;if(n>0||known.has(o.name))o.score+=150}list=list.slice(0,8).filter(o=>o.with!==0||known.has(o.name));list.sort((a,b)=>b.score-a.score)}
  /* 그림 수 보충 */
  for(const o of list.slice(0,8))if(!o.count){try{const r=await tagSearch(o.name,4,1);if(r[0])o.count=r[0].count}catch(e){}}
  return list.slice(0,8)}
 function renderCands(list,offline){chLooks=[];chLookOn=new Set();$('#chLooks').hidden=true;
- if(!list.length){$('#chCands').innerHTML='<p class="hint">찾지 못했어요. 이름 띄어쓰기를 바꿔 보거나, "영어·로마자 표기"에 아는 표기를 적어 보세요.</p>';chPick=null;chOut();return}
+ if(!list.length){$('#chCands').innerHTML=`<p class="hint">${chCopy&&chCopy!=='original'?'고른 작품 안에서는 ':''}찾지 못했어요. 이름 띄어쓰기를 바꿔 보거나, "영어·로마자 표기"에 아는 표기를 적어 보세요.</p>`;chPick=null;chOut();return}
  $('#chCands').innerHTML=list.map((o,i)=>`<div class="cd${i===0?' on':''}" data-n="${esc(o.name)}" role="button" tabindex="0"><div><code>${esc(tagLabel(o.name))}</code><br><small>${offline?'추측한 표기 · "그림 수 보기"로 단보루 그림 수를 확인해 주세요':`단보루 그림 <b>${Number(o.count).toLocaleString()}</b>장${o.count===0?' (없는 태그일 수 있어요)':''}${o.with>0?` · 이 작품과 함께 ${Number(o.with).toLocaleString()}장`:o.with===0?' · 이 작품에서는 0장':''}`}</small></div><div class="row"><a href="${DB_HOST}/posts?tags=${enc(o.name)}" target="_blank" rel="noopener">그림 보기 ↗</a>${offline?`<a href="${DB_HOST}/tags?search[name]=${enc(o.name)}" target="_blank" rel="noopener">그림 수 보기 ↗</a><a href="${DB_HOST}/tags?search[name_matches]=${enc(loosePattern(o.name)+'*')}&search[category]=4&search[order]=count" target="_blank" rel="noopener">비슷한 표기 찾기 ↗</a>`:''}</div></div>`).join('');
  pickCand(list[0].name,offline)}
 function pickInfo(name){const d=$(`#chCands .cd[data-n="${CSS.escape(name)}"] small`);return d?d.textContent:''}
