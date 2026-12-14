@@ -151,6 +151,7 @@ label.f{display:grid;gap:6px;font-size:14px;color:var(--mu)}
 .st b{color:var(--ink)}
 .wsug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .wt{color:var(--mu);margin-left:4px}
+#chNameSug.all{max-height:min(420px,55vh);overflow-y:auto;overscroll-behavior:contain;padding:2px;border:1px solid var(--ln,rgba(255,255,255,.12));border-radius:12px}#chNameMore{margin-top:8px}#chNameMore:empty{display:none}
 #chNameSug .chip{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:44px;line-height:1.25;padding:4px 12px}
 #chNameSug .chip small{font-size:12px;color:var(--mu)}#chNameSug .chip[aria-pressed=true] small{color:#00405e}.chip[aria-pressed=true] .wt{color:#00405e}
 </style>
@@ -159,7 +160,7 @@ label.f{display:grid;gap:6px;font-size:14px;color:var(--mu)}
   <div class="card">
     <form id="chForm" class="two" style="gap:12px;align-items:start">
       <div><label class="f">작품명<input type="text" id="chWork" placeholder="예) 주술회전, 원신, 블루 아카이브" autocomplete="off"></label><div class="wsug" id="chWorkSug"></div></div>
-      <div><label class="f">캐릭터 이름<input type="text" id="chName" placeholder="예) 고죠 사토루" autocomplete="off"></label><p class="hint" id="chNameHint" style="margin-top:6px"></p><div class="wsug" id="chNameSug"></div></div>
+      <div><label class="f">캐릭터 이름<input type="text" id="chName" placeholder="예) 고죠 사토루" autocomplete="off"></label><p class="hint" id="chNameHint" style="margin-top:6px"></p><div class="wsug" id="chNameSug"></div><div id="chNameMore"></div></div>
     </form>
     <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">영어·로마자 표기를 알고 있다면 (선택)</summary>
       <div class="two" style="gap:12px;margin-top:8px"><label class="f">작품 영어 표기<input type="text" id="chWorkEn" placeholder="jujutsu kaisen"><span class="hint" id="chWorkEnInfo"></span></label><label class="f">캐릭터 영어 표기 (단보루 태그)<input type="text" id="chNameEn" placeholder="gojo satoru"><span class="hint" id="chNameEnInfo"></span></label></div>
@@ -527,11 +528,11 @@ async function loadWorkChars(copy){if(!copy||copy==='original')return[];if(WORKC
  out.sort((a,b)=>b.count-a.count);WORKCH[copy]=out;return out}
 function skel(s){return String(s).toLowerCase().replace(/_\([^)]*\)/g,'').replace(/[^a-z_ ]/g,'').replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/sh/g,'s').replace(/ch|ts/g,'c').replace(/g/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/z/g,'j').replace(/f/g,'h').replace(/(.)\1/g,'$1')}
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
-function matchChars(input,list){const raw=String(input).trim();if(!raw)return list.slice(0,8);const isKo=/[가-힣]/.test(raw);const forms=isKo?romajiVariants(raw,3):[raw.toLowerCase().replace(/\s+/g,'_')];
+function matchChars(input,list){const raw=String(input).trim();if(!raw)return list.slice();const isKo=/[가-힣]/.test(raw);const forms=isKo?romajiVariants(raw,3):[raw.toLowerCase().replace(/\s+/g,'_')];
  const scored=[];for(const c of list){const tt=skel(c.name).split(/[_ ]+/).filter(Boolean);let best=0;
   for(const f of forms){const ut=skel(f).split(/[_ ]+/).filter(Boolean);let sc=0,ok=0;for(const u of ut){let m=0;for(const t of tt){if(t===u)m=Math.max(m,3);else if(u.length>=2&&t.startsWith(u))m=Math.max(m,2);else if(t.length>=3&&u.startsWith(t))m=Math.max(m,1.5);else if(u.length>=5&&lev(u,t)<=1)m=Math.max(m,1.2)}if(m)ok++;sc+=m}if(ok===ut.length&&sc>best)best=sc}
   if(best>0)scored.push({c,s:best+Math.log10(Math.max(1,c.count+1))*.3})}
- return scored.sort((a,b)=>b.s-a.s).slice(0,8).map(x=>x.c)}
+ return scored.sort((a,b)=>b.s-a.s).map(x=>x.c)}
 
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -652,7 +653,7 @@ function chStatus(h){$('#chStatus').innerHTML=h}
 function chWorkSug(){const ws=findWork($('#chWork').value);$('#chWorkSug').innerHTML=ws.length&&$('#chWork').value.trim()?ws.map(w=>`<button class="chip" data-w="${esc(w.tag)}" aria-pressed="${chCopy===w.tag}">${esc(w.names[0])} <small class="wt">${esc(tagLabel(w.tag))}</small></button>`).join(''):''}
 function autoCopy(){const en=toTag(CH.workEn);if(en)return en;const ws=findWork(CH.work);const ex=ws.find(w=>w.names.some(n=>norm(n)===norm(CH.work)));return ex?ex.tag:(ws.length===1?ws[0].tag:null)}
 let chNT;
-async function chNameSug(){const box=$('#chNameSug'),hint=$('#chNameHint');const copy=chCopy||autoCopy();
+async function chNameSug(){const box=$('#chNameSug'),hint=$('#chNameHint');$('#chNameMore').innerHTML='';box.classList.remove('all');const copy=chCopy||autoCopy();
  if(!copy){box.innerHTML='';hint.textContent=CH.work.trim()?'작품을 위에서 골라 주면 그 작품의 캐릭터가 여기에 떠요.':'작품명을 먼저 적으면 그 작품의 캐릭터가 여기에 떠요.';return}
  if(copy==='original'){box.innerHTML='';hint.textContent='오리지널 캐릭터는 이름 대신 외모 태그로 만들어요.';return}
  if(DB_OK===null)await pingDanbooru();
@@ -661,7 +662,12 @@ async function chNameSug(){const box=$('#chNameSug'),hint=$('#chNameHint');const
  const list=await loadWorkChars(copy);if((chCopy||autoCopy())!==copy)return;
  if(!list.length){hint.textContent='이 작품의 캐릭터 목록을 찾지 못했어요. 이름을 적고 "태그 찾기"를 눌러 주세요.';box.innerHTML='';return}
  const m=matchChars($('#chName').value,list);hint.textContent=$('#chName').value.trim()?(m.length?`${tagLabel(copy)} 캐릭터 중에서 찾았어요. 맞는 캐릭터를 눌러 주세요.`:`${tagLabel(copy)} 캐릭터 ${list.length}명 중에 비슷한 이름이 없어요.`):`${tagLabel(copy)} 캐릭터 ${list.length}명 · 이름을 적으면 좁혀져요. (그림 많은 순)`;
- box.innerHTML=m.map(c=>`<button class="chip" data-c="${esc(c.name)}" aria-pressed="${chPick===c.name}">${esc(tagLabel(c.name))}<small>${c.count>=0?'단보루 그림 '+Number(c.count).toLocaleString()+'장':'그림 수 모름'}</small></button>`).join('')}
+ const key=copy+'|'+$('#chName').value.trim();if(key!==chMoreKey){chMore=false;chMoreKey=key}
+ const sh=chMore?m:m.slice(0,CH_TOP);box.classList.toggle('all',chMore&&m.length>CH_TOP);
+ box.innerHTML=sh.map(c=>`<button class="chip" data-c="${esc(c.name)}" aria-pressed="${chPick===c.name}">${esc(tagLabel(c.name))}<small>${c.count>=0?'단보루 그림 '+Number(c.count).toLocaleString()+'장':'그림 수 모름'}</small></button>`).join('');
+ $('#chNameMore').innerHTML=m.length>CH_TOP?`<button type="button" class="btn sm" id="chMoreBtn" aria-expanded="${chMore}">${chMore?'접기 ▲':`더보기 · 나머지 ${m.length-CH_TOP}명 ▼`}</button>`:''}
+const CH_TOP=8;let chMore=false,chMoreKey='';
+$('#chNameMore').addEventListener('click',e=>{if(!e.target.closest('#chMoreBtn'))return;chMore=!chMore;chNameSug();if(!chMore)$('#chName').scrollIntoView({block:'nearest'})});
 $('#chNameSug').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b)return;const name=b.dataset.c;const copy=chCopy||autoCopy();chCopy=copy;const c=(WORKCH[copy]||[]).find(x=>x.name===name)||{name,count:0};
  const o={name,count:Math.max(0,c.count)};renderCands([o],false);chStatus(`작품 태그: <b>${esc(tagLabel(copy))}</b> · 목록에서 고른 캐릭터예요.`);chNameSug();
  const w=await postCount(name+' '+copy);if(w>=0&&chPick===name){o.with=w;const sm=$('#chCands .cd small');if(sm)sm.innerHTML=`단보루 그림 <b>${Number(o.count).toLocaleString()}</b>장 · 이 작품과 함께 ${Number(w).toLocaleString()}장`}});
