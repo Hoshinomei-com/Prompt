@@ -528,11 +528,47 @@ async function loadWorkChars(copy){if(!copy||copy==='original')return[];if(WORKC
  out.sort((a,b)=>b.count-a.count);WORKCH[copy]=out;return out}
 function skel(s){return String(s).toLowerCase().replace(/_\([^)]*\)/g,'').replace(/[^a-z_ ]/g,'').replace(/ou|oo/g,'o').replace(/uu/g,'u').replace(/sh/g,'s').replace(/ch|ts/g,'c').replace(/g/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/z/g,'j').replace(/f/g,'h').replace(/(.)\1/g,'$1')}
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
-function matchChars(input,list){const raw=String(input).trim();if(!raw)return list.slice();const isKo=/[가-힣]/.test(raw);const forms=isKo?romajiVariants(raw,3):[raw.toLowerCase().replace(/\s+/g,'_')];
+/* 소리 뼈대 비교: 한글 표기(에드워드 엘릭)와 영어·일본어 로마자 태그(edward_elric, gojou_satoru)를 자음 소리로 맞춰 봄 */
+const PH_CHO=['K','K','N','T','T','L','M','P','P','S','S','','S','S','S','K','T','P','H'];
+const PH_JONG=['','K','K','K','N','N','N','T','L','L','L','L','L','L','L','L','M','P','P','S','S','N','S','S','K','T','P',''];
+const PH_V='aeaeoeoeoaeeoouoeiuui'.split('');PH_V[18]='';PH_V[16]='i';PH_V[19]='i';PH_V[20]='i';PH_V[13]='u';PH_V[17]='u';PH_V[14]='o';PH_V[15]='e';
+const PH_W=new Set([9,10,11,14,15,16]);
+const phCol=s=>s.replace(/(.)\1+/g,'$1');
+function koKey(w){let c='',v='';for(const ch of w){const x=ch.charCodeAt(0)-0xAC00;if(x<0||x>11171)continue;const cho=Math.floor(x/588),jung=Math.floor(x%588/28),jong=x%28;c+=PH_CHO[cho];if(PH_W.has(jung))c+='W';v+=PH_V[jung]||'';c+=PH_JONG[jong]}return{c:phCol(c),v}}
+function enKey(w){w=String(w).toLowerCase().replace(/[^a-z]/g,'');let c='',v='';const V=ch=>!!ch&&'aeiou'.includes(ch),VY=ch=>!!ch&&'aeiouy'.includes(ch);let i=0;
+ while(i<w.length){const ch=w[i],nx=w[i+1]||'',pv=w[i-1]||'',two=w.slice(i,i+2);
+  if(V(ch)){if(!(ch==='e'&&i===w.length-1&&w.length>3))v+=ch;i++;continue}
+  if(ch==='y'){if(!(i===0&&V(nx)))v+='i';i++;continue}
+  const D={ch:'S',sh:'S',th:'S',ts:'S',ph:'F',ck:'K',ng:'N',qu:'KW',gh:''};if(two in D){c+=D[two];i+=2;continue}
+  if(ch==='x'){c+='KS';i++;continue}
+  if(ch==='c'){c+=nx&&'eiy'.includes(nx)?'S':'K';i++;continue}
+  if(ch==='r'){if(VY(pv)&&!VY(nx)){i++;continue}c+='L';i++;continue}
+  if(ch==='w'){if(nx==='r'||(VY(pv)&&!VY(nx))){i++;continue}c+='W';i++;continue}
+  if(ch==='k'&&nx==='n'&&i===0){i++;continue}
+  if(ch==='h'){if(i===0||!VY(pv))c+='H';i++;continue}
+  c+={b:'P',p:'P',v:'P',f:'F',d:'T',t:'T',j:'S',s:'S',z:'S',k:'K',q:'K',g:'K',l:'L',m:'M',n:'N'}[ch]||'';i++}
+ return{c:phCol(c),v}}
+const PH_SUB={ST:.5,TS:.5,FP:.4,PF:.4,FH:.4,HF:.4};
+function phLev(a,b,sub){const n=a.length,m=b.length;const d=Array.from({length:n+1},(_,i)=>{const r=new Array(m+1).fill(0);r[0]=i;return r});for(let j=1;j<=m;j++)d[0][j]=j;
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const s=a[i-1]===b[j-1]?0:(sub&&sub[a[i-1]+b[j-1]])||1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+s)}return d[n][m]}
+function phTok(t,k){/* 입력 조각 t 가 태그 조각 k 와 얼마나 닮았나: 0~3, 안 닮았으면 -1 */
+ if(!t.c&&!k.c)return phLev(t.v,k.v)<=1?2:-1;if(!t.c||!k.c)return -1;
+ const vd=phLev(t.v,k.v)*.25;
+ if(k.c===t.c)return 3-vd;
+ if(k.c.startsWith(t.c))return 2.2-(k.c.length-t.c.length)*.2-vd;
+ const dd=phLev(t.c,k.c,PH_SUB);const lim=t.c.length<=2?.5:t.c.length<=4?1:1.5;
+ if(dd>lim||(t.c[0]!==k.c[0]&&!PH_SUB[t.c[0]+k.c[0]]))return -1;return 2.6-dd*1.2-vd}
+function phScore(raw,name){const toks=raw.split(/[\s·・.,_-]+/).filter(Boolean).map(t=>/[가-힣]/.test(t)?koKey(t):enKey(t)).filter(t=>t.c||t.v);if(!toks.length)return 0;
+ const words=name.replace(/_\([^)]*\)/g,'').split(/[_\s]+/).filter(Boolean);const parts=words.map(enKey);if(!parts.length)return 0;
+ let sc=0,hit=0;for(const t of toks){let b=-1;for(const k of parts)b=Math.max(b,phTok(t,k));if(b<0&&toks.length===1&&parts.length>1)b=phTok(t,enKey(words.join('')));if(b>=0){sc+=b;hit++}}
+ if(!hit||(toks.length>1?hit<toks.length-1||hit*2<toks.length:false))return 0;
+ const s=sc/toks.length*Math.min(toks.length,2);return hit<toks.length?-s:s}
+function matchChars(input,list,strong){const raw=String(input).trim();if(!raw)return list.slice();const isKo=/[가-힣]/.test(raw);const forms=isKo?romajiVariants(raw,3):[raw.toLowerCase().replace(/\s+/g,'_')];
  const scored=[];for(const c of list){const tt=skel(c.name).split(/[_ ]+/).filter(Boolean);let best=0;
   for(const f of forms){const ut=skel(f).split(/[_ ]+/).filter(Boolean);let sc=0,ok=0;for(const u of ut){let m=0;for(const t of tt){if(t===u)m=Math.max(m,3);else if(u.length>=2&&t.startsWith(u))m=Math.max(m,2);else if(t.length>=3&&u.startsWith(t))m=Math.max(m,1.5);else if(u.length>=5&&lev(u,t)<=1)m=Math.max(m,1.2)}if(m)ok++;sc+=m}if(ok===ut.length&&sc>best)best=sc}
-  if(best>0)scored.push({c,s:best+Math.log10(Math.max(1,c.count+1))*.3})}
- return scored.sort((a,b)=>b.s-a.s).map(x=>x.c)}
+  let part=false;if(isKo){let p=phScore(raw,c.name);if(p<0){p=-p;if(p>best){best=p;part=true}}else if(p>best)best=p}
+  if(best>0)scored.push({c,part,b:best/Math.min(Math.max(1,raw.split(/\s+/).filter(Boolean).length),2),s:best+Math.log10(Math.max(1,c.count+1))*.3})}
+ scored.sort((a,b)=>b.s-a.s);if(scored.some(x=>!x.part)){for(let i=scored.length-1;i>=0;i--)if(scored[i].part)scored.splice(i,1)}return strong?scored.filter(x=>x.b>=2.3).map(x=>x.c):scored.map(x=>x.c)}
 
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -704,6 +740,7 @@ async function resolveWork(){const en=toTag(CH.workEn);if(en)return en;const ws=
  return ws.length?ws[0].tag:null}
 async function searchChar(copy){const nameKo=CH.name.trim(),en=toTag(CH.nameEn);const vars=en?[en]:romajiVariants(nameKo,30);const found=new Map();const add=(name,count,score,src)=>{const o=found.get(name)||{name,count:0,score:0,src:new Set()};o.count=Math.max(o.count,count||0);o.score+=score;o.src.add(src);found.set(name,o)};
  const q=qualOf(copy);
+ if(copy&&copy!=='original'&&nameKo&&DB_OK){try{const wl=await loadWorkChars(copy);matchChars(nameKo,wl,true).slice(0,4).forEach((c,i)=>add(c.name,c.count,320-i*40,'작품 목록'))}catch(e){}}
  if(nameKo){for(const k of[nameKo.replace(/\s+/g,'_'),nameKo.replace(/\s+/g,'')]){try{const w=await wikiOther(k);for(const t of w)add(t,0,300,'위키')}catch(e){}if(found.size)break}}
  if(en){try{const r=await dbGet(`/tags.json?search[name]=${enc(en)}&limit=1`);if(Array.isArray(r)&&r[0])add(r[0].name,r[0].post_count,250,'직접 입력');else add(en,0,-50,'직접 입력')}catch(e){}}
  for(const v of vars.slice(0,2)){try{(await autoComplete(v)).filter(x=>x.cat===4).forEach(x=>add(x.name,x.count,60,'자동완성'))}catch(e){}}
