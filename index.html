@@ -950,37 +950,48 @@ $('#rcKwEx').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!
 function rcPostOk(p,sex){if(!p||p.rating!=='g')return false;const ch=String(p.tag_string_character||'').split(' ').filter(Boolean);if(ch.length!==1)return false;
  const g=' '+(p.tag_string_general||'')+' ';if(!g.includes(' solo '))return false;const girl=g.includes(' 1girl '),boy=g.includes(' 1boy ');
  if(girl===boy)return false;if(sex==='f'&&!girl)return false;if(sex==='m'&&!boy)return false;return true}
-async function rcPosts(tags){const j=await dbGet(`/posts.json?random=true&limit=100&tags=${enc(tags)}`,15000);return Array.isArray(j)?j:[]}
+/* 단보루는 로그인 안 하면 태그 2개까지만 검색돼요(무작위 정렬도 1개로 셈). 그래서 태그는 1개만 보내고 성별·혼자 여부는 여기서 걸러요. */
+const RC_ONLY='id,rating,tag_string_general,tag_string_character,tag_string_copyright,preview_file_url';
+async function rcGet(q){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);
+ try{const r=await fetch(apiBase()+'/posts.json?'+q,{signal:ac.signal});if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(_){}const e=new Error(m||'http '+r.status);e.status=r.status;e.msg=m;throw e}
+  const j=await r.json();return Array.isArray(j)?j:[]}finally{clearTimeout(tm)}}
+async function rcPosts(tag){const t=enc(String(tag).trim().split(/\s+/)[0]);
+ try{return await rcGet(`random=true&limit=200&only=${RC_ONLY}&tags=${t}`)}catch(e){if(e.status===403||e.status===429)throw e;
+  return await rcGet(`random=true&limit=100&tags=${t}`)}}
+let rcErr=null;
+function rcErrMsg(){if(!rcErr)return'';return ` <small>(단보루 응답: ${esc(rcErr.msg||('오류 '+(rcErr.status||rcErr.name||'')))})</small>`}
+
 
 
 const rcKey=h=>h.kind==='kw'?'p'+h.post:h.c;
 function rcKwPostOk(p,sex){if(!p||p.rating!=='g')return false;if(String(p.tag_string_character||'').split(' ').filter(Boolean).length>1)return false;
  const g=' '+(p.tag_string_general||'')+' ';if(!g.includes(' solo '))return false;const girl=g.includes(' 1girl '),boy=g.includes(' 1boy ');if(girl===boy)return false;if(sex==='f'&&!girl)return false;if(sex==='m'&&!boy)return false;return true}
 async function rcDrawKw(){const q=$('#rcKw').value.trim();RC.kw=q;save();if(!q){rcStatus('키워드를 적어 주세요. 예) 캐주얼, 스트릿, 멘헤라');$('#rcKw').focus();return}
- rcStatus('키워드를 단보루 태그로 바꾸는 중…');const k=await rcResolveKw(q);
+ rcStatus('키워드를 단보루 태그로 바꾸는 중…');rcErr=null;const k=await rcResolveKw(q);
  if(!k){rcStatus(`"${esc(q)}"에 맞는 단보루 태그를 못 찾았어요. 예시 키워드를 눌러 보거나 비슷한 말로 바꿔 보세요.`);return}
  if(rcKwBlocked(k.tag)){rcStatus('이 키워드는 랜덤 캐디에서 쓸 수 없어요.');return}
- const sx=RC.kwSex==='f'?'1girl':RC.kwSex==='m'?'1boy':'solo',seen=new Set(RC.hist.slice(0,8).map(h=>h.post));let pick=null;
+ const seen=new Set(RC.hist.slice(0,8).map(h=>h.post));let pick=null;
  for(let round=0;round<3&&!pick;round++){rcStatus(`"${esc(q)}" → <code>${esc(tagLabel(k.tag))}</code> 그림을 섞는 중… (${round+1}/3)`);
-  let posts;try{posts=(await rcPosts(k.tag+' '+sx)).filter(p=>rcKwPostOk(p,RC.kwSex))}catch(e){if([403,422,429].includes(e.status)){rcStatus(esc(await diagnose(e)));return}continue}
+  let posts;try{posts=(await rcPosts(k.tag)).filter(p=>rcKwPostOk(p,RC.kwSex))}catch(e){rcErr=e;if(e.status===403||e.status===429){rcStatus(esc(await diagnose(e)));return}continue}
   const fresh=posts.filter(p=>!seen.has(p.id)&&p.preview_file_url),p=rnd(fresh.length?fresh:posts);if(!p)continue;
   const sex=(' '+p.tag_string_general+' ').includes(' 1boy ')?'m':'f',same=posts.filter(x=>(' '+x.tag_string_general+' ').includes(sex==='m'?' 1boy ':' 1girl '));
   const c=String(p.tag_string_character||'').trim().split(' ').filter(Boolean)[0]||'';let cp='';
   if(c){const cps=String(p.tag_string_copyright||'').split(' ').filter(Boolean);if(cps.length){const ci=await tagInfo(cps);cps.sort((a,b)=>((ci.get(a)||{}).count||1e9)-((ci.get(b)||{}).count||1e9));cp=cps[0]}}
   pick={kind:'kw',kw:k.tag,kwKo:q,c,cp,count:0,sex,post:p.id,thumb:p.preview_file_url||'',looks:rcPostLooks(p,k.tag),kwPool:rcKwPool(same,k.tag),at:Date.now()}}
- if(!pick){rcStatus(`"${esc(q)}"(<code>${esc(tagLabel(k.tag))}</code>) 그림 중에 조건에 맞는 걸 못 찾았어요. 성별을 "상관없음"으로 바꾸거나 다시 뽑아 보세요.`);return}
+ if(!pick){rcStatus(`"${esc(q)}"(<code>${esc(tagLabel(k.tag))}</code>) 그림 중에 조건에 맞는 걸 못 찾았어요. 성별을 "상관없음"으로 바꾸거나 다시 뽑아 보세요.`+rcErrMsg());return}
  RC.hist=[pick].concat(RC.hist.filter(h=>rcKey(h)!==rcKey(pick))).slice(0,12);save();
  rcStatus(`"${esc(q)}" → <code>${esc(tagLabel(k.tag))}</code> 그림에서 뽑았어요.`);rcOn=new Set();await rcShow(pick)}
 async function rcDraw(){if(rcBusy)return;const btn=$('#rcGo');rcBusy=true;btn.disabled=true;btn.textContent='뽑는 중…';
  try{if(DB_OK===null){rcStatus('단보루 연결 확인 중…');await pingDanbooru()}
   if(!DB_OK){rcStatus(`단보루에 연결되지 않아서 뽑을 수 없어요. ${esc(DB_WHY||'')} <a class="lk" href="#chara">연결 상태 보기</a>`);return}
   const cond=RC.mode==='some'?RC:{sex:'any',genre:'any',pop:'famous'};const min=RC_MIN[cond.pop]||500;
-  const seen=new Set(RC.hist.slice(0,8).map(h=>h.c));let pick=null;if(RC.mode==='kw'){await rcDrawKw();return}
-  for(let round=0;round<5&&!pick;round++){
+  const seen=new Set(RC.hist.slice(0,8).map(h=>h.c));let pick=null;rcErr=null;if(RC.mode==='kw'){await rcDrawKw();return}
+  const gl=cond.genre!=='any'&&RC_GENRES[cond.genre]?RC_GENRES[cond.genre].split(' ').sort(()=>Math.random()-.5):null,R=gl?Math.min(6,gl.length):5;
+  for(let round=0;round<R&&!pick;round++){
    let copy=null,tags;const sx=cond.sex==='f'?'1girl':cond.sex==='m'?'1boy':'solo';
-   if(cond.genre!=='any'&&RC_GENRES[cond.genre]){copy=rnd(RC_GENRES[cond.genre].split(' '));tags=copy+' '+sx}else tags=sx==='solo'?'solo':sx+' solo';
-   rcStatus(`단보루에서 그림을 섞는 중… (${round+1}/5)`);
-   let posts;try{posts=(await rcPosts(tags)).filter(p=>rcPostOk(p,cond.sex))}catch(e){if(e.status===403||e.status===429){rcStatus(await diagnose(e));return}continue}
+   if(gl){copy=gl[round];tags=copy}else tags=sx;
+   rcStatus(`단보루에서 그림을 섞는 중… (${round+1}/${R})`);
+   let posts;try{posts=(await rcPosts(tags)).filter(p=>rcPostOk(p,cond.sex))}catch(e){rcErr=e;if(e.status===403||e.status===429){rcStatus(esc(await diagnose(e)));return}continue}
    const by=new Map();for(const p of posts){const c=p.tag_string_character.trim();if(/_\((cosplay|style)\)$/.test(c)||seen.has(c))continue;if(!by.has(c))by.set(c,[]);by.get(c).push(p)}
    if(!by.size)continue;const info=await tagInfo([...by.keys()]);
    const ok=[...by.keys()].filter(c=>info.get(c)&&info.get(c).cat===4&&info.get(c).count>=min);if(!ok.length)continue;
@@ -989,7 +1000,7 @@ async function rcDraw(){if(rcBusy)return;const btn=$('#rcGo');rcBusy=true;btn.di
    if(!cp&&cps.length){const ci=await tagInfo(cps);cps.sort((a,b)=>((ci.get(a)||{}).count||1e9)-((ci.get(b)||{}).count||1e9));cp=cps[0]}
    const g=' '+p.tag_string_general+' ';
    pick={c,count:info.get(c).count,cp,sex:g.includes(' 1boy ')?'m':'f',post:p.id,thumb:p.preview_file_url||'',at:Date.now()}}
-  if(!pick){rcStatus(RC.mode==='some'&&cond.pop==='famous'?'조건에 맞는 유명한 캐릭터를 못 찾았어요. 인기도를 "마이너도 포함"으로 바꾸거나 한 번 더 뽑아 보세요.':'이번엔 캐릭터를 못 찾았어요. 한 번 더 뽑아 보세요.');return}
+  if(!pick){rcStatus((RC.mode==='some'&&cond.pop==='famous'?'조건에 맞는 유명한 캐릭터를 못 찾았어요. 인기도를 "마이너도 포함"으로 바꾸거나 한 번 더 뽑아 보세요.':'이번엔 캐릭터를 못 찾았어요. 한 번 더 뽑아 보세요.')+rcErrMsg());return}
   RC.hist=[pick].concat(RC.hist.filter(h=>rcKey(h)!==rcKey(pick))).slice(0,12);save();rcStatus('');rcOn=new Set();await rcShow(pick)}
  finally{rcBusy=false;btn.disabled=false;btn.textContent='캐디 뽑기!'}}
 $('#rcGo').addEventListener('click',rcDraw);$('#rcAgain').addEventListener('click',()=>{$('#rcGo').scrollIntoView({block:'center'});rcDraw()});
