@@ -17,6 +17,25 @@ h1,h2,h3{font-family:"Jua",sans-serif;font-weight:400;line-height:1.15;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--yl);outline-offset:2px}
+.rc-cond{display:grid;gap:6px;margin-top:12px}.rc-cond .hint{margin:8px 0 0}
+.rc-top{display:flex;gap:14px;align-items:flex-start}
+.rc-thumb{flex:0 0 132px;height:168px;border-radius:14px;overflow:hidden;background:#1a141e;border:1px solid var(--ln);display:grid;place-items:center;color:var(--mu);font-size:13px}
+.rc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rc-info{min-width:0;flex:1}.rc-info h3{margin:0 0 6px;font-size:22px;word-break:break-word}
+.rc-info p{margin:0 0 8px;color:var(--mu);font-size:14px;line-height:1.6}.rc-info code{color:var(--ink);word-break:break-all}
+.rc-info .row{gap:12px}
+.rc-sx{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--pk);color:#3a0014}.rc-sx.m{background:var(--sk);color:#00243a}
+.rc-chk{font-size:15px;margin-top:12px}.rc-chk input{width:20px;height:20px;accent-color:var(--pk)}
+#v-rchar .two{margin-top:16px}#rcHistCard{margin-top:16px}
+@media(max-width:420px){.rc-thumb{flex-basis:104px;height:136px}.rc-info h3{font-size:19px}}
+.rc-opts{display:grid;gap:10px;margin-top:14px}.rc-opts .hint{margin:0 0 4px}
+.rc-opts .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.rc-opts .seg button{padding:0 6px;font-size:14px}
+#rcReshuf{justify-self:start}
+.rc-grp{margin-top:10px}.rc-grp .hint{margin:0 0 6px;font-size:13px}.rc-empty{opacity:.75}
+.rc-mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);width:100%;max-width:520px}.rc-mode button{padding:0 4px;font-size:15px;white-space:nowrap;letter-spacing:-.02em}@media(max-width:420px){.rc-mode button{font-size:13.5px}}@media(max-width:340px){.rc-mode button{font-size:12px;letter-spacing:-.04em}}
+.rc-warn{margin-top:12px;padding:10px 12px;border:1px solid #f5c84299;background:#f5c8421a;border-radius:12px;color:var(--ink);font-size:14px;line-height:1.55}.rc-warn b{color:#f5c842;margin-right:4px}
+.rc-opts .seg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#rcKwInfo code,#rcStatus code{color:var(--ink)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -106,7 +125,7 @@ label.f{display:grid;gap:6px;font-size:14px;color:var(--mu)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(max-width:860px){.two{grid-template-columns:1fr}}
 </style>
-<nav class="tabs" aria-label="메뉴"><div class="tabs-in" id="tabs"><a href="#convert">픽스 ⇄ 나이</a><a href="#chara">캐릭터 태그 찾기</a><a href="#easy">초보 생성기</a><a href="#random">랜덤 뽑기</a><a href="#saved">보관함</a><a href="#help">도움말</a></div></nav>
+<nav class="tabs" aria-label="메뉴"><div class="tabs-in" id="tabs"><a href="#convert">픽스 ⇄ 나이</a><a href="#chara">캐릭터 태그 찾기</a><a href="#easy">초보 생성기</a><a href="#random">랜덤 뽑기</a><a href="#rchar">랜덤 캐디</a><a href="#saved">보관함</a><a href="#help">도움말</a></div></nav>
 
 <main>
 
@@ -273,6 +292,48 @@ details.cat summary b{font-family:"Gowun Dodum";font-size:13px;font-weight:400;b
 .sv pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#1a141e;border-radius:10px;padding:10px;max-height:150px;overflow:auto}
 .tag{font-size:12px;border-radius:99px;padding:2px 10px;background:var(--sf2);color:var(--mu)}
 </style>
+<section class="view" id="v-rchar">
+  <div class="vh"><h2>랜덤 캐디</h2><p>단보루에서 캐릭터 한 명을 무작위로 데려와 외모 태그까지 프롬프트로 만들어 줘요.</p></div>
+  <div class="card">
+    <div class="seg rc-mode" role="group" aria-label="뽑기 방식" id="rcMode"><button data-f="all" aria-pressed="true">완전 랜덤</button><button data-f="some" aria-pressed="false">조건 걸기</button><button data-f="kw" aria-pressed="false">키워드로 찾기</button></div>
+    <div class="rc-warn" id="rcWarn" role="note"><b>⚠ 주의</b> 실제 캐릭터의 복장 프롬프트를 그대로 쓰면 원작 디자인을 베낀 것이 돼서 저작권 침해가 될 수 있어요. 개인 감상용으로만 쓰거나, 결과 화면의 "복장 셔플"로 옷을 바꿔 쓰는 걸 추천해요.</div>
+    <p class="hint" id="rcAllHint" style="margin-top:12px">남캐·여캐, 작품 상관없이 단보루 전체에서 뽑아요. 그림이 500장 넘는 캐릭터만 나와요.</p>
+    <div id="rcCond" class="rc-cond" hidden>
+      <p class="hint">성별</p><div class="chips" id="rcSex"></div>
+      <p class="hint">장르</p><div class="chips" id="rcGenre"></div>
+      <p class="hint">인기도</p><div class="chips" id="rcPop"></div>
+    </div>
+    <div id="rcKwBox" class="rc-cond" hidden>
+      <p class="hint">키워드</p>
+      <input type="text" id="rcKw" placeholder="예) 캐주얼, 스트릿, 멘헤라, 히키코모리" autocomplete="off" enterkeyhint="search">
+      <p class="hint" id="rcKwInfo" style="margin:2px 0 4px"></p>
+      <div class="chips" id="rcKwEx"></div>
+      <p class="hint">성별</p><div class="chips" id="rcKwSex"></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn pk big" id="rcGo">캐디 뽑기!</button></div>
+    <p class="hint" id="rcStatus" aria-live="polite" style="margin-top:8px"></p>
+  </div>
+  <div class="two">
+    <div class="card" id="rcRes" hidden>
+      <div class="rc-top"><div class="rc-thumb" id="rcThumb"></div><div class="rc-info"><h3 id="rcName"></h3><p id="rcMeta"></p><div class="row" id="rcLinks"></div></div></div>
+      <div class="rc-opts">
+        <div><p class="hint">복장</p><div class="seg" role="group" aria-label="복장" id="rcOutfit"><button data-f="orig" aria-pressed="true">캐릭터 옷</button><button data-f="set" aria-pressed="false">한 벌 셔플</button><button data-f="split" aria-pressed="false">상하의 셔플</button></div></div>
+        <div><p class="hint">액세서리</p><div class="seg" role="group" aria-label="액세서리" id="rcAcc"><button data-f="char" aria-pressed="true">캐릭터 것</button><button data-f="rand" aria-pressed="false">랜덤</button><button data-f="none" aria-pressed="false">빼기</button></div></div>
+        <button class="btn sm" id="rcReshuf" hidden>옷 다시 섞기 ↻</button>
+      </div>
+      <p class="hint" style="margin:12px 0 0">태그를 눌러서 넣고 빼요</p><div id="rcLooks"></div>
+    </div>
+    <div class="card out" id="rcOutCard" hidden><h3>완성 프롬프트</h3>
+      <div class="seg" role="group" aria-label="출력 형식" id="rcFmt"><button data-f="num" aria-pressed="true">나이 V4+</button><button data-f="brace" aria-pressed="false">나이 예전</button><button data-f="pix" aria-pressed="false">픽스</button></div>
+      <label class="row rc-chk"><input type="checkbox" id="rcNameOn" checked> 캐릭터 이름·작품 태그 넣기</label>
+      <p class="hint" style="margin-top:-4px">끄면 외모 태그만 남아서 비슷한 느낌의 오리지널 캐릭터로 쓸 수 있어요.</p>
+      <div class="lbl"><span>긍정 프롬프트</span><button class="btn sm" data-copy="rcOut">복사</button></div>
+      <textarea class="code" id="rcOut" readonly></textarea>
+      <div class="row"><button class="btn sm pri" id="rcSave">보관함에 저장</button><button class="btn sm" id="rcSend">초보 생성기로 보내기</button><button class="btn sm" id="rcAgain">다시 뽑기</button></div>
+    </div>
+  </div>
+  <div class="card" id="rcHistCard" hidden><div class="row" style="justify-content:space-between"><p class="hint" style="margin:0">최근 뽑은 캐릭터 · 누르면 다시 볼 수 있어요</p><button class="btn sm" id="rcHistClr">지우기</button></div><div class="chips" id="rcHist" style="margin-top:8px"></div></div>
+</section>
 <section class="view" id="v-saved">
   <div class="vh"><h2>보관함</h2><p>저장한 프롬프트와 최근에 복사한 프롬프트가 모여 있어요.</p></div>
   <div class="row"><div class="seg" role="group" id="sTab"><button data-s="saved" aria-pressed="true">저장한 것</button><button data-s="recent" aria-pressed="false">최근 복사</button></div><button class="btn sm del" id="sClr">이 목록 비우기</button></div>
@@ -302,6 +363,12 @@ details.cat summary b{font-family:"Gowun Dodum";font-size:13px;font-weight:400;b
       <li>나이에서는 <code>v</code> 대신 <code>peace sign</code>을 써서 서로 바꿔 줘요.</li>
       <li>픽스의 LoRA(<code>&lt;lora:…&gt;</code>)는 나이에서 못 써서 빼고 알려 줘요.</li>
       <li>나이의 음수 가중치(<code>-1::태그::</code>)는 픽스 네거티브로 옮겨요.</li></ul></div>
+    <div class="card"><h3>랜덤 캐디는 이렇게 뽑아요</h3><ul style="margin:0;padding-left:18px">
+      <li>단보루에서 무작위 그림 100장을 가져와, 캐릭터가 한 명만 혼자 나온 전체 이용가 그림만 골라요.</li>
+      <li>그 캐릭터에 자주 붙는 머리색·눈색·옷 같은 외모 태그를 모아서 프롬프트로 만들어요.</li>
+      <li>"캐릭터 이름·작품 태그 넣기"를 끄면 외모만 남아 오리지널 캐릭터처럼 쓸 수 있어요.</li>
+      <li>복장은 캐릭터 옷 그대로, 한 벌 셔플, 상하의 셔플 중에 골라요. 액세서리는 캐릭터 것, 랜덤, 빼기 중에 골라요.</li>
+      <li>"키워드로 찾기"는 캐주얼, 멘헤라 같은 말을 단보루 태그로 바꿔서 그 태그가 달린 그림 한 장의 디자인을 가져와요.</li></ul></div>
     <div class="card"><h3>픽스 모델 팁</h3><ul style="margin:0;padding-left:18px">
       <li>픽스의 애니 모델들은 단보루 태그로 학습돼서 태그 방식이 잘 맞아요.</li>
       <li>Tsubaki 계열은 문장으로 써도 알아들어요. 태그와 섞어 써도 돼요.</li>
@@ -589,7 +656,7 @@ addEventListener('pagehide',()=>{try{localStorage.setItem(LSK,JSON.stringify(S))
 
 function push(){}
 /* ---------- 공통 ---------- */
-const VIEWS=['convert','chara','easy','random','saved','help'];
+const VIEWS=['convert','chara','easy','random','rchar','saved','help'];
 function route(){let h=location.hash.slice(1);if(!VIEWS.includes(h))h='convert';VIEWS.forEach(v=>$('#v-'+v).classList.toggle('on',v===h));$$('#tabs a').forEach(a=>a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(h==='saved')renderSaved()}
 addEventListener('hashchange',route);
 function seg(box,val){$$(box+' button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.f||b.dataset.s)===val))}
@@ -796,6 +863,166 @@ $('#sClr').addEventListener('click',async()=>{if(!S[sTab].length)return;if(!awai
 $('#inPos').value=C.pos;$('#inNeg').value=C.neg;convUI();run();
 renderCats();easyOut();renderPresets();
 themeUI();if(!Object.keys(RD.slots).length){RD.slots={};for(const[slot]of RSLOTS)RD.slots[slot]=slot==='acc'?['없음','']:pick(pool(slot).filter(x=>!x[1].includes('no humans')))}renderSlots(false);
+/* ---------- 랜덤 캐디: 단보루에서 무작위 캐릭터 + 외모 태그 ---------- */
+const RC=S.rchar||(S.rchar={});
+Object.assign(RC,Object.assign({mode:'all',sex:'any',genre:'any',pop:'famous',fmt:'num',name:true,outfit:'orig',acc:'char',kw:'',kwSex:'any',hist:[]},RC));
+const RC_GENRES={
+ '애니·만화':"jujutsu_kaisen kimetsu_no_yaiba one_piece naruto_(series) bleach shingeki_no_kyojin boku_no_hero_academia chainsaw_man spy_x_family hunter_x_hunter fullmetal_alchemist dragon_ball meitantei_conan neon_genesis_evangelion gintama code_geass dandadan kaijuu_8-gou sakamoto_days bungou_stray_dogs mahou_shoujo_madoka_magica cardcaptor_sakura bishoujo_senshi_sailor_moon tokyo_ghoul jojo_no_kimyou_na_bouken one-punch_man mob_psycho_100 lycoris_recoil kill_la_kill cyberpunk_edgerunners violet_evergarden precure tengen_toppa_gurren_lagann steins;gate death_note",
+ '판타지·이세계':"sousou_no_frieren re:zero_kara_hajimeru_isekai_seikatsu kono_subarashii_sekai_ni_shukufuku_wo! tensei_shitara_slime_datta_ken mushoku_tensei dungeon_meshi overlord_(maruyama) no_game_no_life dungeon_ni_deai_wo_motomeru_no_wa_machigatteiru_darou_ka sword_art_online made_in_abyss fate/stay_night fairy_tail black_clover berserk kusuriya_no_hitorigoto",
+ '학원·일상':"suzumiya_haruhi_no_yuuutsu k-on! kaguya-sama_wa_kokurasetai_~tensai-tachi_no_renai_zunousen~ go-toubun_no_hanayome sono_bisque_doll_wa_koi_wo_suru karakai_jouzu_no_takagi-san yurucamp hyouka seishun_buta_yarou saiki_kusuo_no_psi_nan oshi_no_ko girls_und_panzer koe_no_katachi",
+ '스포츠':"haikyuu!! slam_dunk_(series) blue_lock kuroko_no_basuke tennis_no_oujisama free! yuri!!!_on_ice umamusume",
+ '아이돌·음악':"love_live! idolmaster_cinderella_girls idolmaster_shiny_colors gakuen_idolmaster ensemble_stars! project_sekai vocaloid idolish7 bocchi_the_rock!",
+ '모바일 게임':"genshin_impact honkai:_star_rail zenless_zone_zero wuthering_waves blue_archive arknights goddess_of_victory:_nikke girls'_frontline azur_lane kantai_collection princess_connect! granblue_fantasy limbus_company reverse:1999 epic_seven counter:side trickcal guardian_tales cookie_run fate/grand_order",
+ 'PC·콘솔 게임':"league_of_legends overwatch valorant final_fantasy persona_5 the_legend_of_zelda splatoon_(series) danganronpa_(series) nier:automata elden_ring street_fighter tekken guilty_gear fire_emblem xenoblade_chronicles_(series) pokemon touhou maplestory lost_ark dungeon_and_fighter undertale",
+ '웹툰·웹소설':"solo_leveling tower_of_god lookism omniscient_reader's_viewpoint return_of_the_mount_hua_sect mo_dao_zu_shi tian_guan_ci_fu",
+ '버튜버':"virtual_youtuber hololive nijisanji stellive isegye_idol",
+ '서양 작품':"harry_potter_(series) marvel disney star_wars overwatch league_of_legends"
+};
+const RC_SEX=[['any','상관없음'],['f','여캐'],['m','남캐']];
+const RC_POP=[['famous','유명한 캐릭터만'],['minor','마이너도 포함']];
+const RC_MIN={famous:500,minor:30};
+const RC_KW=`캐주얼/평상복/편한 옷/일상복/데일리룩/casual=casual|스트릿/스트리트/스트릿 패션/길거리 패션/힙합/streetwear/street=streetwear|멘헤라/지뢰계/지뢰/지뢰계 패션/양산형/menhera/jirai kei=jirai_kei|얌카와/얌카와이/야미카와이/병든 귀여움/yami kawaii=yami_kawaii|히키코모리/은둔형 외톨이/은둔/집순이/집돌이/방구석/hikikomori=hikikomori|고스/고딕/고스 패션/고딕 패션/goth=goth_fashion|고스로리/고딕 로리타/gothic lolita=gothic_lolita|로리타 패션/로리타 드레스/lolita fashion=lolita_fashion|펑크/펑크 패션/punk=punk|갸루/gyaru=gyaru|양키/불량/불량배/일진/delinquent=delinquent|테크웨어/techwear=techwear|사이버펑크/cyberpunk=cyberpunk|스팀펑크/steampunk=steampunk|밀리터리/군복/군인/military=military_uniform|정장/수트/양복/suit=suit|오피스 레이디/오피스룩/직장인/회사원/오엘/office lady=office_lady|메이드/하녀/maid=maid|집사/버틀러/butler=butler|무녀/미코/miko=miko|수녀/nun=nun|마법소녀/magical girl=magical_girl|마녀/witch=witch|기사/나이트/knight=knight|해적/pirate=pirate|닌자/ninja=ninja|사무라이/무사/samurai=samurai|탐정/detective=detective|경찰/police=police|간호사/nurse=nurse|의사/doctor=doctor|요리사/셰프/chef=chef|아이돌/idol=idol|교복/학생/school uniform=school_uniform|운동복/트레이닝복/츄리닝/저지/track suit=track_suit|스포티/스포츠룩/sporty/sportswear=sportswear|잠옷/파자마/pajamas=pajamas|한복/hanbok=hanbok|기모노/kimono=kimono|중화풍/중국풍/치파오/chinese clothes=chinese_clothes|와풍/일본풍/japanese clothes=japanese_clothes|판타지/fantasy=fantasy|천사/angel=angel|뱀파이어/흡혈귀/vampire=vampire|엘프/elf=elf|수인/케모미미/동물귀/kemonomimi=kemonomimi_mode|안경/메가네/glasses=glasses|오버사이즈/오버핏/oversized=oversized_clothes|겨울옷/패딩/winter clothes=winter_clothes|얀데레/yandere=yandere`.split('|').map(x=>{const[a,b]=x.split('=');return[a.split('/'),b]});
+const RC_KW_EX=['캐주얼','스트릿','멘헤라','히키코모리','고스','펑크','갸루','테크웨어','사이버펑크','마법소녀','메이드','중화풍','오피스 레이디','잠옷'];
+function rcKwDict(q){const n=norm(q);if(!n)return null;for(const [ns,t] of RC_KW)if(ns.some(x=>norm(x)===n))return t;
+ for(const [ns,t] of RC_KW)if(ns.some(x=>{const m=norm(x);return m.length>=2&&n.length>=2&&(m.startsWith(n)||n.startsWith(m))}))return t;return null}
+const rcKwBlocked=t=>isAdultish(tagLabel(t))||NEVER.test(t)||RC_BAD.test(t)||/(^|_)(child|loli|shota|toddler|baby)/.test(t);
+async function rcResolveKw(q){const d=rcKwDict(q);if(d)return{tag:d,src:'dict'};
+ const tries=/[가-힣]/.test(q)?romajiVariants(q,6).map(toTag):[toTag(q)];
+ if(/[가-힣]/.test(q)){try{(await wikiOther(q)).forEach(t=>tries.unshift(t))}catch(e){}}
+ const info=await tagInfo([...new Set(tries)]);let best=null;for(const [t,v] of info)if(v.cat===0&&v.count>=30&&(!best||v.count>best.count))best={tag:t,count:v.count,src:'db'};return best}
+
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let rcBusy=false,rcCur=null,rcLooks=[],rcOn=new Set();
+/* 외모 태그 나누기: 몸·얼굴 / 옷 / 액세서리 */
+const RC_ACC=/(hat$|_hat\b|^cap$|_cap$|beret|beanie|ribbon|(^|_)bow$|hairband|headband|hair_ornament|hairclip|hairpin|hair_flower|earrings?$|necklace|choker|pendant|bracelet|glasses|eyewear|goggles|crown|tiara|scarf|mask$|jewelry|brooch|headphones|headset|veil|wristband|scrunchie|hair_bobbles|headwear|kanzashi|(^|_)ring$|hair_tie|hair_bell|eyepatch)/;
+const RC_CLOTH=/(uniform|dress|shirt|jacket|coat|skirt|pants|shorts|kimono|yukata|armor|boots|shoes|footwear|vest|sweater|hoodie|hood$|apron|sleeves|robe|cape$|capelet|cloak|necktie|bowtie|neckerchief|collar|thighhighs|pantyhose|socks|kneehighs|gloves|serafuku|blazer|cardigan|suit$|overalls|gown|tabard|sash|belt|obi$|hakama|tunic|corset|leggings|legwear|turtleneck|jersey|gakuran|hanfu|uwabaki|sandals|loafers|heels)/;
+function rcKind(t){if(RC_ACC.test(t))return 'acc';if(RC_CLOTH.test(t))return 'cloth';return 'body'}
+const RC_BAD=/(bikini|swimsuit|lingerie|underwear|naked|nude|towel|panties|see-through|bunny|revealing|micro|cleavage|navel|midriff|bare|leotard|bodysuit|playboy|lift|upskirt|pulled|undress|unbutton|open_shirt|open shirt|torn|wet|bandaid_on|strap_slip)/i;
+const RC_FEM=/(skirt|dress|gown|blouse|serafuku|camisole|frill|lolita|maid|miko|nun\b|ballet|cheerleader|sundress|pantyhose|thighhighs|tiara|hair (ribbon|bow|flower)|kanzashi|mary janes|high heels|bonnet|qipao|ao dai|hanbok|wedding)/i;
+let RCP=null;
+function rcPools(){if(RCP)return RCP;const pool=(ids,re)=>{const out=[];for(const c of CATS)if(ids.includes(c.id))for(const [ko,en] of c.o){if(re&&!re.test(en))continue;if(RC_BAD.test(en)||isAdultish(en)||isAdultish(ko)||NEVER.test(en))continue;out.push(en)}return[...new Set(out)]};
+ RCP={top:pool(['top'],/(shirt|blouse|sweater|hoodie|vest|cardigan|turtleneck|t-shirt|polo|tunic|jersey|camisole)/),
+  bottom:pool(['bottom'],/(skirt|pants|jeans|shorts|trousers|culottes|hakama|overalls)/),
+  outer:pool(['outer'],/(coat|jacket|cardigan|hoodie|cape|cloak|parka|blazer|poncho|shawl|haori|capelet|windbreaker)/),shoes:pool(['shoes']),
+  set:pool(['sets','trad','school','sport','daily','home'],/(dress|uniform|suit|kimono|yukata|hakama|hanbok|chinese|china|hanfu|miko|ao dai|armor|serafuku|gown|maid|nun|robe|overalls|sportswear|tracksuit|dougi|kendo|ballet|cheerleader|pajamas|kigurumi|casual|streetwear|formal|winter clothes|raincoat|jumpsuit|costume|tuxedo|gakuran|cardigan)/),
+  acc:pool(['headwear','jewel'],/^(?!.*(holding|umbrella|bag|phone|book)).*/)};return RCP}
+
+const RCB={outer:/(coat|jacket|parka|blazer|cape$|capelet|cloak|poncho|shawl|haori|windbreaker|cardigan)/,legs:/(thighhighs|pantyhose|socks|kneehighs|leggings|legwear|leg_warmers)/,shoes:/(boots|shoes|sneakers|loafers|sandals|heels|mary_janes|footwear|geta|slippers)/,bottom:/(skirt|pants|jeans|shorts|trousers|culottes|hakama|overalls)/,top:/(shirt|blouse|sweater|hoodie|vest|turtleneck|polo|tunic|jersey|camisole|sweatshirt|(^|_)top$)/};
+function rcBucket(t){if(RC_ACC.test(t))return 'acc';for(const k of ['outer','legs','shoes','bottom','top'])if(RCB[k].test(t))return k;return ''}
+const rcSafe=t=>!META.test(t)&&!isAdultish(tagLabel(t))&&!NEVER.test(t)&&!RC_BAD.test(t);
+function rcPostLooks(p,kw){return String(p.tag_string_general||'').split(' ').filter(t=>t&&t!==kw&&(LOOKKEY.test(t)||RC_CLOTH.test(t)||RC_ACC.test(t))&&rcSafe(t)).slice(0,24)}
+function rcKwPool(posts,kw){const cnt={};for(const p of posts)for(const t of String(p.tag_string_general||'').split(' ')){if(!t||t===kw)continue;const b=rcBucket(t);if(!b||!rcSafe(t))continue;(cnt[b]=cnt[b]||new Map()).set(t,(cnt[b].get(t)||0)+1)}
+ const out={};for(const b of ['top','bottom','outer','legs','shoes','acc'])out[b]=cnt[b]?[...cnt[b]].sort((x,y)=>y[1]-x[1]).slice(0,15).map(x=>x[0]):[];return out}
+const rcTagsOf=s=>String(s).split(',').map(x=>x.trim()).filter(Boolean);
+function rcShuffle(pk){const P=rcPools(),m=pk.sex==='m',ok=a=>m?a.filter(x=>!RC_FEM.test(x)):a,pick=a=>{const L=ok(a);return L.length?rcTagsOf(rnd(L)):[]},chance=(a,p)=>Math.random()<p?pick(a):[];
+ const K=pk.kind==='kw'&&pk.kwPool?pk.kwPool:null,kp=(b,g)=>K&&K[b]&&K[b].length?[rnd(K[b])]:pick(g),kc=(b,g,p)=>K&&!(K[b]&&K[b].length)?[]:Math.random()<p?kp(b,g):[];
+ const set=pick(P.set).concat(chance(P.shoes,.6));
+ const split=kp('top',P.top).concat(kp('bottom',P.bottom),kc('outer',P.outer,.5),K&&K.legs.length&&Math.random()<.45?[rnd(K.legs)]:[],kc('shoes',P.shoes,.55));
+ let acc;if(K&&K.acc.length){const own=new Set(pk.looks||[]),L=K.acc.filter(t=>!own.has(t)),a=rnd(L.length?L:K.acc);acc=[a];if(Math.random()<.45){const b=rnd(L.length?L:K.acc);if(b!==a)acc.push(b)}}else acc=pick(P.acc).concat(chance(P.acc,.45));
+ pk.sh={set:[...new Set(set)],split:[...new Set(split)],acc:[...new Set(acc)]};[...pk.sh.set,...pk.sh.split,...pk.sh.acc].forEach(t=>rcOn.add(t));pk.on=[...rcOn]}
+function rcOutfitNow(){return rcCur&&rcCur.kind==='kw'&&RC.outfit==='set'?'orig':RC.outfit}
+function rcGroups(){if(!rcCur)return[];const L=rcLooks,sh=rcCur.sh||{set:[],split:[],acc:[]},kw=rcCur.kind==='kw',o=rcOutfitNow(),own=L.filter(t=>rcKind(t)==='acc');const g=[];
+ if(kw)g.push(['키워드',[rcCur.kw],'']);
+ g.push(['외모',L.filter(t=>rcKind(t)==='body'),'']);
+ g.push([o==='orig'?(kw?'옷 · 그림 속 옷':'옷 · 캐릭터 것'):o==='set'?'옷 · 한 벌 셔플':(kw?'옷 · 상하의 셔플 (이 키워드 그림들의 옷에서)':'옷 · 상하의 셔플'),o==='orig'?L.filter(t=>rcKind(t)==='cloth'):sh[o],kw?'이 그림에는 옷 태그가 따로 없어요.':'이 캐릭터는 옷 태그가 따로 없어요.']);
+ g.push(['액세서리',RC.acc==='none'?[]:RC.acc==='char'?own:kw?[...new Set(own.concat(sh.acc))]:sh.acc,RC.acc==='none'?'액세서리는 넣지 않아요.':kw?'이 그림에는 액세서리 태그가 없어요. "더 추가"를 골라 보세요.':'이 캐릭터는 액세서리 태그가 없어요. "랜덤"을 골라 보세요.']);return g}
+function rcOpts(){const kw=!!rcCur&&rcCur.kind==='kw',ob=$$('#rcOutfit button'),ab=$$('#rcAcc button');ob[0].textContent=kw?'그림 속 옷':'캐릭터 옷';ob[1].hidden=kw;$('#rcOutfit').classList.toggle('c2',kw);ab[0].textContent=kw?'그림 속 것':'캐릭터 것';ab[1].textContent=kw?'더 추가':'랜덤';
+ seg('#rcOutfit',rcOutfitNow());seg('#rcAcc',RC.acc);$('#rcReshuf').hidden=rcOutfitNow()==='orig'&&RC.acc!=='rand';$('#rcReshuf').textContent=rcOutfitNow()==='orig'?'액세서리 다시 섞기 ↻':'옷 다시 섞기 ↻'}
+$('#rcOutfit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RC.outfit=b.dataset.f;if(rcCur&&!rcCur.sh)rcShuffle(rcCur);save();rcOpts();rcRenderLooks()});
+$('#rcAcc').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RC.acc=b.dataset.f;if(rcCur&&!rcCur.sh)rcShuffle(rcCur);save();rcOpts();rcRenderLooks()});
+$('#rcReshuf').addEventListener('click',()=>{if(!rcCur)return;rcShuffle(rcCur);save();rcRenderLooks();toast('옷을 다시 섞었어요')});
+
+
+function rcChips(box,list,val){$(box).innerHTML=list.map(([k,l])=>`<button class="chip" data-k="${esc(k)}" aria-pressed="${k===val}">${esc(l)}</button>`).join('')}
+function rcRenderCond(){seg('#rcMode',RC.mode);$('#rcCond').hidden=RC.mode!=='some';$('#rcKwBox').hidden=RC.mode!=='kw';$('#rcAllHint').hidden=$('#rcWarn').hidden=RC.mode!=='all';rcChips('#rcKwSex',RC_SEX,RC.kwSex);
+ rcChips('#rcSex',RC_SEX,RC.sex);rcChips('#rcGenre',[['any','상관없음']].concat(Object.keys(RC_GENRES).map(g=>[g,g])),RC.genre);rcChips('#rcPop',RC_POP,RC.pop)}
+$('#rcMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RC.mode=b.dataset.f;save();rcRenderCond()});
+for(const [box,key] of [['#rcSex','sex'],['#rcGenre','genre'],['#rcPop','pop'],['#rcKwSex','kwSex']])$(box).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;RC[key]=b.dataset.k;save();rcRenderCond()});
+function rcStatus(html){$('#rcStatus').innerHTML=html||''}
+$('#rcKwEx').innerHTML=RC_KW_EX.map(k=>`<button class="chip" data-k="${esc(k)}">${esc(k)}</button>`).join('');
+function rcKwInfo(){const q=$('#rcKw').value.trim(),t=q&&rcKwDict(q);$('#rcKwInfo').innerHTML=!q?'외래어 발음(캐주얼, 멘헤라)도, 한국어 뜻(길거리 패션, 은둔형 외톨이)도 돼요.':t?`→ 단보루 <code>${esc(tagLabel(t))}</code> 그림에서 찾아요.`:'사전에 없는 말이에요. "캐디 뽑기!"를 누르면 단보루에서 직접 찾아볼게요.'}
+$('#rcKw').addEventListener('input',()=>{RC.kw=$('#rcKw').value;save();rcKwInfo()});
+$('#rcKw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rcDraw()}});
+$('#rcKwEx').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#rcKw').value=RC.kw=b.dataset.k;save();rcKwInfo()});
+
+
+/* 그림 한 장이 "캐릭터 한 명 · 혼자 · 전체 이용가"인지 */
+function rcPostOk(p,sex){if(!p||p.rating!=='g')return false;const ch=String(p.tag_string_character||'').split(' ').filter(Boolean);if(ch.length!==1)return false;
+ const g=' '+(p.tag_string_general||'')+' ';if(!g.includes(' solo '))return false;const girl=g.includes(' 1girl '),boy=g.includes(' 1boy ');
+ if(girl===boy)return false;if(sex==='f'&&!girl)return false;if(sex==='m'&&!boy)return false;return true}
+async function rcPosts(tags){const j=await dbGet(`/posts.json?random=true&limit=100&tags=${enc(tags)}`,15000);return Array.isArray(j)?j:[]}
+
+
+const rcKey=h=>h.kind==='kw'?'p'+h.post:h.c;
+function rcKwPostOk(p,sex){if(!p||p.rating!=='g')return false;if(String(p.tag_string_character||'').split(' ').filter(Boolean).length>1)return false;
+ const g=' '+(p.tag_string_general||'')+' ';if(!g.includes(' solo '))return false;const girl=g.includes(' 1girl '),boy=g.includes(' 1boy ');if(girl===boy)return false;if(sex==='f'&&!girl)return false;if(sex==='m'&&!boy)return false;return true}
+async function rcDrawKw(){const q=$('#rcKw').value.trim();RC.kw=q;save();if(!q){rcStatus('키워드를 적어 주세요. 예) 캐주얼, 스트릿, 멘헤라');$('#rcKw').focus();return}
+ rcStatus('키워드를 단보루 태그로 바꾸는 중…');const k=await rcResolveKw(q);
+ if(!k){rcStatus(`"${esc(q)}"에 맞는 단보루 태그를 못 찾았어요. 예시 키워드를 눌러 보거나 비슷한 말로 바꿔 보세요.`);return}
+ if(rcKwBlocked(k.tag)){rcStatus('이 키워드는 랜덤 캐디에서 쓸 수 없어요.');return}
+ const sx=RC.kwSex==='f'?'1girl':RC.kwSex==='m'?'1boy':'solo',seen=new Set(RC.hist.slice(0,8).map(h=>h.post));let pick=null;
+ for(let round=0;round<3&&!pick;round++){rcStatus(`"${esc(q)}" → <code>${esc(tagLabel(k.tag))}</code> 그림을 섞는 중… (${round+1}/3)`);
+  let posts;try{posts=(await rcPosts(k.tag+' '+sx)).filter(p=>rcKwPostOk(p,RC.kwSex))}catch(e){if([403,422,429].includes(e.status)){rcStatus(esc(await diagnose(e)));return}continue}
+  const fresh=posts.filter(p=>!seen.has(p.id)&&p.preview_file_url),p=rnd(fresh.length?fresh:posts);if(!p)continue;
+  const sex=(' '+p.tag_string_general+' ').includes(' 1boy ')?'m':'f',same=posts.filter(x=>(' '+x.tag_string_general+' ').includes(sex==='m'?' 1boy ':' 1girl '));
+  const c=String(p.tag_string_character||'').trim().split(' ').filter(Boolean)[0]||'';let cp='';
+  if(c){const cps=String(p.tag_string_copyright||'').split(' ').filter(Boolean);if(cps.length){const ci=await tagInfo(cps);cps.sort((a,b)=>((ci.get(a)||{}).count||1e9)-((ci.get(b)||{}).count||1e9));cp=cps[0]}}
+  pick={kind:'kw',kw:k.tag,kwKo:q,c,cp,count:0,sex,post:p.id,thumb:p.preview_file_url||'',looks:rcPostLooks(p,k.tag),kwPool:rcKwPool(same,k.tag),at:Date.now()}}
+ if(!pick){rcStatus(`"${esc(q)}"(<code>${esc(tagLabel(k.tag))}</code>) 그림 중에 조건에 맞는 걸 못 찾았어요. 성별을 "상관없음"으로 바꾸거나 다시 뽑아 보세요.`);return}
+ RC.hist=[pick].concat(RC.hist.filter(h=>rcKey(h)!==rcKey(pick))).slice(0,12);save();
+ rcStatus(`"${esc(q)}" → <code>${esc(tagLabel(k.tag))}</code> 그림에서 뽑았어요.`);rcOn=new Set();await rcShow(pick)}
+async function rcDraw(){if(rcBusy)return;const btn=$('#rcGo');rcBusy=true;btn.disabled=true;btn.textContent='뽑는 중…';
+ try{if(DB_OK===null){rcStatus('단보루 연결 확인 중…');await pingDanbooru()}
+  if(!DB_OK){rcStatus(`단보루에 연결되지 않아서 뽑을 수 없어요. ${esc(DB_WHY||'')} <a class="lk" href="#chara">연결 상태 보기</a>`);return}
+  const cond=RC.mode==='some'?RC:{sex:'any',genre:'any',pop:'famous'};const min=RC_MIN[cond.pop]||500;
+  const seen=new Set(RC.hist.slice(0,8).map(h=>h.c));let pick=null;if(RC.mode==='kw'){await rcDrawKw();return}
+  for(let round=0;round<5&&!pick;round++){
+   let copy=null,tags;const sx=cond.sex==='f'?'1girl':cond.sex==='m'?'1boy':'solo';
+   if(cond.genre!=='any'&&RC_GENRES[cond.genre]){copy=rnd(RC_GENRES[cond.genre].split(' '));tags=copy+' '+sx}else tags=sx==='solo'?'solo':sx+' solo';
+   rcStatus(`단보루에서 그림을 섞는 중… (${round+1}/5)`);
+   let posts;try{posts=(await rcPosts(tags)).filter(p=>rcPostOk(p,cond.sex))}catch(e){if(e.status===403||e.status===429){rcStatus(await diagnose(e));return}continue}
+   const by=new Map();for(const p of posts){const c=p.tag_string_character.trim();if(/_\((cosplay|style)\)$/.test(c)||seen.has(c))continue;if(!by.has(c))by.set(c,[]);by.get(c).push(p)}
+   if(!by.size)continue;const info=await tagInfo([...by.keys()]);
+   const ok=[...by.keys()].filter(c=>info.get(c)&&info.get(c).cat===4&&info.get(c).count>=min);if(!ok.length)continue;
+   const c=rnd(ok),ps=by.get(c),p=ps.find(x=>x.preview_file_url)||ps[0];
+   let cps=String(p.tag_string_copyright||'').split(' ').filter(Boolean),cp=copy&&cps.includes(copy)?copy:'';
+   if(!cp&&cps.length){const ci=await tagInfo(cps);cps.sort((a,b)=>((ci.get(a)||{}).count||1e9)-((ci.get(b)||{}).count||1e9));cp=cps[0]}
+   const g=' '+p.tag_string_general+' ';
+   pick={c,count:info.get(c).count,cp,sex:g.includes(' 1boy ')?'m':'f',post:p.id,thumb:p.preview_file_url||'',at:Date.now()}}
+  if(!pick){rcStatus(RC.mode==='some'&&cond.pop==='famous'?'조건에 맞는 유명한 캐릭터를 못 찾았어요. 인기도를 "마이너도 포함"으로 바꾸거나 한 번 더 뽑아 보세요.':'이번엔 캐릭터를 못 찾았어요. 한 번 더 뽑아 보세요.');return}
+  RC.hist=[pick].concat(RC.hist.filter(h=>rcKey(h)!==rcKey(pick))).slice(0,12);save();rcStatus('');rcOn=new Set();await rcShow(pick)}
+ finally{rcBusy=false;btn.disabled=false;btn.textContent='캐디 뽑기!'}}
+$('#rcGo').addEventListener('click',rcDraw);$('#rcAgain').addEventListener('click',()=>{$('#rcGo').scrollIntoView({block:'center'});rcDraw()});
+
+function rcWorkName(cp){const w=WORKS.find(x=>x.tag===cp);return w?w.names[0]:''}
+async function rcShow(pk,quiet){rcCur=pk;$('#rcRes').hidden=false;$('#rcOutCard').hidden=false;
+ $('#rcThumb').innerHTML=pk.thumb?`<img src="${esc(pk.thumb)}" alt="${esc(tagLabel(pk.c))} 그림" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span>그림을 못 불러왔어요</span>'">`:'<span>그림 없음</span>';
+ const kw=pk.kind==='kw';$('#rcName').textContent=pk.c?tagLabel(pk.c):`"${pk.kwKo}" 캐디`;const kn=rcWorkName(pk.cp);
+ $('#rcMeta').innerHTML=`<span class="rc-sx ${pk.sex}">${pk.sex==='m'?'남캐':'여캐'}</span> ${kw?'키워드 <code>'+esc(tagLabel(pk.kw))+'</code>'+(pk.c?'':' · 오리지널'):''}${pk.cp?(kw?'<br>':'')+esc(kn?kn+' · ':'')+'<code>'+esc(tagLabel(pk.cp))+'</code>':''}<br><small>${kw?'이 그림 한 장의 디자인을 가져왔어요.':'단보루 그림 '+Number(pk.count).toLocaleString()+'장'}</small>`;
+ $('#rcLinks').innerHTML=`<a class="lk" href="${DB_HOST}/posts/${pk.post}" target="_blank" rel="noopener">이 그림 보기 ↗</a><a class="lk" href="${DB_HOST}/posts?tags=${enc(kw?pk.kw:pk.c)}" target="_blank" rel="noopener">${kw?'키워드 그림 더 보기':'그림 더 보기'} ↗</a>`;
+ rcHist();rcLooks=pk.looks||[];rcOn=new Set(pk.on||(kw?[pk.kw,...rcLooks]:rcLooks.slice(0,10)));if(!pk.sh&&(RC.outfit!=='orig'||RC.acc==='rand')&&pk.looks)rcShuffle(pk);rcRenderLooks();
+ if(!pk.looks){$('#rcLooks').innerHTML='<span class="hint">외모 태그 불러오는 중…</span>';rcOut();
+  const rel=await related(pk.c);if(rcCur!==pk)return;
+  pk.looks=rcLooks=rel.filter(t=>LOOKKEY.test(t)&&!META.test(t)&&!isAdultish(tagLabel(t))&&!NEVER.test(t)).slice(0,20);rcOn=new Set(rcLooks.slice(0,10));pk.sh=null;rcShuffle(pk);save();rcRenderLooks()}
+ if(!quiet&&innerWidth<860)$('#rcRes').scrollIntoView({behavior:'smooth',block:'start'})}
+function rcRenderLooks(){rcOpts();if(!rcLooks.length&&!(rcCur&&rcCur.looks)){$('#rcLooks').innerHTML='<span class="hint">외모 태그를 가져오지 못했어요.</span>';rcOut();return}
+ $('#rcLooks').innerHTML=rcGroups().map(([lab,list,empty])=>`<div class="rc-grp"><p class="hint">${esc(lab)}</p>${list.length?'<div class="chips">'+list.map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${rcOn.has(t)}">${esc(tagLabel(t))}</button>`).join('')+'</div>':`<p class="hint rc-empty">${esc(empty)}</p>`}</div>`).join('');rcOut()}
+$('#rcLooks').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||!rcCur)return;const t=b.dataset.t;rcOn.has(t)?rcOn.delete(t):rcOn.add(t);rcCur.on=[...rcOn];save();b.setAttribute('aria-pressed',rcOn.has(t));rcOut()});
+function rcTags(){if(!rcCur)return[];const out=[rcCur.sex==='m'?'1boy':'1girl'];if(RC.name&&rcCur.c){out.push(rcCur.c);if(rcCur.cp)out.push(rcCur.cp)}for(const [,list] of rcGroups())list.filter(t=>rcOn.has(t)&&!out.includes(t)).forEach(t=>out.push(t));return out}
+function rcOut(){const tags=rcTags().map(t=>({t:t.replace(/_/g,' '),w:1}));$('#rcOut').value=tags.length?ENG.build(tags,RC.fmt==='pix'?'pix':'nai',RC.fmt==='pix'?null:RC.fmt):''}
+$('#rcNameOn').addEventListener('change',e=>{RC.name=e.target.checked;save();rcOut()});
+$('#rcFmt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RC.fmt=b.dataset.f;save();seg('#rcFmt',RC.fmt);rcOut()});
+$('#rcSave').addEventListener('click',()=>saveItem($('#rcOut').value,'','랜덤 캐디'));
+$('#rcSend').addEventListener('click',()=>{const t=rcTags();if(!t.length){toast('먼저 캐디를 뽑아 주세요');return}
+ t.forEach(x=>{const tt=x.replace(/_/g,' ');if(!E.tags.some(z=>z.t===tt))E.tags.push({t:tt,ko:x===rcCur.kw?'키워드':x===rcCur.c?'캐릭터':x===rcCur.cp?'작품':/^1(girl|boy)$/.test(x)?'인원':rcKind(x)==='acc'?'액세서리':rcKind(x)==='cloth'||!rcLooks.includes(x)?'옷':'외모',cat:'x',w:1})});
+ E.fmt=RC.fmt;save();easyOut();refreshCats();location.hash='easy';toast('초보 생성기로 보냈어요')});
+function rcHist(){const h=RC.hist||[];$('#rcHistCard').hidden=!h.length;
+ $('#rcHist').innerHTML=h.map(x=>`<button class="chip" data-c="${esc(rcKey(x))}" aria-pressed="${!!rcCur&&rcKey(rcCur)===rcKey(x)}">${esc(x.kind==='kw'?x.kwKo+' · '+(x.c?tagLabel(x.c):'오리지널'):tagLabel(x.c))}</button>`).join('')}
+$('#rcHist').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const pk=RC.hist.find(x=>rcKey(x)===b.dataset.c);if(pk){rcOn=new Set();rcShow(pk)}});
+$('#rcHistClr').addEventListener('click',()=>{RC.hist=[];save();rcHist()});
+function rcInit(){$('#rcKw').value=RC.kw||'';rcKwInfo();rcRenderCond();seg('#rcFmt',RC.fmt);$('#rcNameOn').checked=RC.name!==false;rcHist();if(RC.hist&&RC.hist[0]){const pk=RC.hist[0];rcShow(pk,true)}}
+rcInit();
+
 chInit();route();dbBadge();
 }
 
